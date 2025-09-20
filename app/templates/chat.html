@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>U2? Community Chat</title>
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+</head>
+<body>
+    <h2>Welcome, <span id="username"></span></h2>
+    <h3>Select Room:</h3>
+    <button onclick="joinRoom('Network')">Network</button>
+    <button onclick="joinRoom('Phone')">Phone</button>
+
+    <h3>Chat:</h3>
+    <div id="chatBox" style="border:1px solid black; height:200px; overflow-y:scroll;"></div>
+    <input type="text" id="chatMessage" placeholder="Type a message">
+    <button onclick="sendMessage()">Send</button>
+
+    <h3>Post Problem:</h3>
+    <select id="problemCategory">
+        <option value="Network">Network</option>
+        <option value="Phone">Phone</option>
+    </select>
+    <input type="text" id="problemText" placeholder="Describe your problem">
+    <button onclick="postProblem()">Post</button>
+
+    <h3>Problems:</h3>
+    <div id="problemList"></div>
+
+<script>
+const socket = io();
+const username = localStorage.getItem("username");
+const user_id = localStorage.getItem("user_id");
+document.getElementById("username").innerText = username;
+
+let currentRoom = "Network";
+
+function joinRoom(room){
+    socket.emit("join", {username, room});
+    currentRoom = room;
+    loadProblems();
+}
+
+socket.on("message", data => {
+    const chatBox = document.getElementById("chatBox");
+    const msg = document.createElement("div");
+    msg.innerText = data.system ? data.msg : `${data.user}: ${data.text}`;
+    chatBox.appendChild(msg);
+    chatBox.scrollTop = chatBox.scrollHeight;
+});
+
+function sendMessage(){
+    const text = document.getElementById("chatMessage").value;
+    socket.emit("message", {username, room: currentRoom, text});
+    document.getElementById("chatMessage").value = "";
+}
+
+async function postProblem(){
+    const category = document.getElementById("problemCategory").value;
+    const text = document.getElementById("problemText").value;
+    const res = await fetch("/problems/", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({user_id, category, text})
+    });
+    document.getElementById("problemText").value = "";
+    loadProblems();
+}
+
+async function loadProblems(){
+    const category = currentRoom;
+    const res = await fetch(`/problems/?category=${category}`);
+    const data = await res.json();
+    const problemList = document.getElementById("problemList");
+    problemList.innerHTML = "";
+    data.forEach(p => {
+        const div = document.createElement("div");
+        div.innerHTML = `<b>${p.username}</b> [${p.badge}] : ${p.text} ${p.solved ? "(Solved)" : `<button onclick="solveProblem(${p.id})">Solve</button>`}`;
+        problemList.appendChild(div);
+    });
+}
+
+async function solveProblem(id){
+    await fetch(`/problems/solve/${id}`, {method:"POST"});
+    loadProblems();
+}
+</script>
+</body>
+</html>

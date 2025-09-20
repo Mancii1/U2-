@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>U2? Telkom Community</title>
+</head>
+<body>
+    <h2>Login / Register</h2>
+    <input type="text" id="username" placeholder="Enter username">
+    <button onclick="register()">Register</button>
+    <button onclick="login()">Login</button>
+
+    <script>
+        async function register() {
+            const username = document.getElementById("username").value;
+            const res = await fetch("/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username })
+            });
+            const data = await res.json();
+            if(res.ok) alert("Registered! User ID: " + data.id);
+            else alert("Error: " + data.error);
+        }
+
+        async function login() {
+            const username = document.getElementById("username").value;
+            const res = await fetch("/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username })
+            });
+            const data = await res.json();
+            if(res.ok){
+                alert("Logged in as " + data.username);
+                localStorage.setItem("user_id", data.id);
+                localStorage.setItem("username", data.username);
+                window.location.href = "/chat";  // Changed from /chat.html to /chat
+            }
+            else alert("Error: " + data.error);
+        }
+    </script>
+</body>
+</html>
